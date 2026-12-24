@@ -1,0 +1,16 @@
+{
+  "name": "Faz a conta comigo",
+  "short_name": "Faz a conta",
+  "description": "Controle de gastos grátis com a Zuri.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b5a55",
+  "theme_color": "#0b5a55",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
