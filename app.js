@@ -49,6 +49,8 @@ function puxao() {
 const conseguiu = h => h === 1 ? 'Você bateu a meta uma vez. Conseguiu uma vez, consegue de novo! 💪' : `Você já bateu a meta ${h} vezes. Você sabe o caminho! 💪`;
 
 /* ---------- Início ---------- */
+const redes = () => [['YouTube', 'https://www.youtube.com/@zurivanna.oficial'], ['TikTok', 'https://www.tiktok.com/@zurivanna.oficial']].map(([n, u]) => `<a class="bt main" data-segue target="_blank" rel="noopener" href="${u}">Seguir no ${n}</a>`).join('');
+addEventListener('click', e => { if (!demo && e.target.closest && e.target.closest('[data-segue]')) { S.seen.segue = 1; salva(); } });
 const livre = k => !S.snooze[k] || S.snooze[k] <= hoje();
 function avisos(t) {
   const a = [], k = mk(), h = hoje(), ant = C.somaMes(k, -1), sal = t.it.find(x => x.t === 'in' && x.c === 'salario');
@@ -62,6 +64,7 @@ function avisos(t) {
     av(`Carnê <b>${esc(c.shop)}</b>: ${R(c.v)} ${c.atrasado ? 'venceu' : c.venc === h ? 'vence hoje' : 'vence'}${c.venc === h ? '' : ' dia ' + dm(c.venc)}.`, bt('pagaCarne', 'Já paguei', 'main', `data-n="${c.id}"`) + bt('adia', 'Ainda não', '', `data-k="car-${c.id}" data-n="1"`));
   if (S.level === 10 && C.vezesMeta(S, h) >= 3 && !S.seen.sobe) av('<b>Você liberou a meta de 20%!</b> Foram 3 meses guardando 10%. Quer subir?', bt('nivel', 'Quero os 20%', 'main') + bt('viu', 'Agora não', '', 'data-k="sobe"'));
   const r = anoRetro(); if (r && S.seen.retro !== String(r)) av(`<b>Sua Retrospectiva ${r} tá pronta!</b> Vem ver como foi seu ano.`, bt('retro', 'Ver a minha', 'main'));
+  if (!demo && !S.seen.segue && S.items.some(x => x.t === 'out')) av('<b>Tá gostando? Me segue!</b> Toda semana tem dica e historinha nova. É de graça.', redes() + bt('viu', 'Agora não', '', 'data-k="segue"'));
   return a.slice(0, 2).join('');
 }
 function topo() {
@@ -330,6 +333,7 @@ ${bt('ir', '⏰ Criar lembretes', '', 'data-v="lembrete"')}
 ${bt('ir', '📥 Trazer extrato do banco', '', 'data-v="extrato"')}
 ${bt('retro', '🎁 Minha retrospectiva')}
 <section class="bloco"><h3>💾 Cópia de segurança</h3><p>Seus dados ficam só neste celular. Se perder ou trocar de aparelho, a cópia traz tudo de volta.</p><p class="soft">${S.backup ? 'Última cópia: ' + dm(S.backup) + '/' + S.backup.slice(0, 4) : 'Você ainda não fez nenhuma cópia.'}</p><div class="acoes">${bt('copia', 'Guardar cópia', 'main')}${bt('restaura', 'Trazer de volta')}</div></section>
+<section class="bloco"><h3>💛 Me segue nas redes</h3><p>Toda semana tem dica e historinha nova.</p><div class="acoes">${redes()}</div></section>
 ${bt('zera', '🗑️ Apagar tudo', 'linha')}<p class="soft">A Zuri ajuda a organizar suas contas. Ela não indica banco nem investimento.</p>`; };
 T.lembrete = () => `${volta('mais')}<h2>Criar lembretes</h2><p>Sua agenda te avisa todo dia pra anotar, e todo dia 1º pra ver o resumo.</p><label for="lHora">Que horas eu te lembro?<input id="lHora" type="time" value="20:00"></label>
 ${bt('icsBaixa', 'Colocar na agenda', 'main full')}<p class="soft">Vai baixar um arquivo. Toca nele e confirma na sua agenda.</p>
