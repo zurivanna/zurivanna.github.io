@@ -69,13 +69,13 @@ function avisos(t) {
 }
 function topo() {
   const t = C.totais(S, mk()), ini = vista === 'inicio';
-  $('exemplo').hidden = !demo; $('nav').hidden = vista === 'cadastro'; $('topo').hidden = !ini && vista !== 'cadastro';
+  $('exemplo').hidden = !demo; $('nav').hidden = vista === 'cadastro' || !S.name; $('topo').hidden = !ini && vista !== 'cadastro';
   $('oi').textContent = vista === 'cadastro' ? 'Oi! Eu sou a Zuri. Faz a conta comigo?' : `Oi, ${S.name}!`;
   $('rot').textContent = vista === 'cadastro' ? 'Me ajuda a te ajudar: são só 3 perguntas.' : t.pode < 0 ? 'Este mês passou da conta em' : 'Ainda pode gastar este mês';
   $('pode').textContent = vista === 'cadastro' ? '' : R(Math.abs(t.pode));
   $('es').innerHTML = vista === 'cadastro' ? '' : `<span>Entrou <b>${R(t.in)}</b></span><span>Saiu <b>${R(t.out)}</b></span>`;
   $('rot').style.maxWidth = '58%';
-  for (const b of $('nav').querySelectorAll('button')) b.dataset.v === (({ resumo: 'mes', extrato: 'mes', confere: 'mes', carne: 'mes', meta: 'potes', usei: 'potes', aula: 'curso', dados: 'mais', lembrete: 'mais' })[vista] || vista) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  for (const b of $('nav').querySelectorAll('button')) b.dataset.v === (({ resumo: 'mes', extrato: 'mes', confere: 'mes', carne: 'mes', meta: 'potes', usei: 'potes', aula: 'curso', dados: 'mais', lembrete: 'mais', erro: 'mais' })[vista] || vista) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 }
 const T = {};
 T.inicio = () => {
@@ -107,7 +107,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.cl
 const campos = () => `<label for="cNome">Como posso te chamar?<input id="cNome" autocomplete="given-name" maxlength="30" value="${esc(S.name)}"></label>
 <label for="cSal">Quanto você recebe por mês?<input id="cSal" inputmode="decimal" placeholder="Exemplo: 1.800" value="${S.salary ? R(S.salary).slice(3) : ''}"></label>
 <label for="cDia">Que dia o dinheiro cai?<input id="cDia" inputmode="numeric" maxlength="2" placeholder="Exemplo: 5" value="${S.name ? S.day : ''}"></label><p class="soft">Se não tem dia certo ou valor certo, coloca o mais comum. Dá pra mudar depois.</p><p class="erro" id="erro" role="alert"></p>`;
-T.cadastro = () => `${ondeAbriu()}<form class="p" id="fCad" style="padding:0">${campos()}<button class="main full">Começar</button></form>${bt('exemplo', 'Ver um exemplo primeiro', 'linha')}${bt('restaura', 'Já tenho uma cópia salva', 'linha')}<p class="soft">🔒 O que você anota fica só neste celular. Ninguém mais vê, nem eu.</p>`;
+T.cadastro = () => `${ondeAbriu()}<form class="p" id="fCad" style="padding:0">${campos()}<button class="main full">Começar</button></form>${bt('exemplo', 'Ver um exemplo primeiro', 'linha')}${bt('restaura', 'Já tenho uma cópia salva', 'linha')}${bt('ir', '🛠️ Avisar um erro', 'linha', 'data-v="erro"')}<p class="soft">🔒 O que você anota fica só neste celular. Ninguém mais vê, nem eu.</p>`;
 T.dados = () => `${volta('mais')}<h2>Meus dados</h2><form class="p" id="fCad" style="padding:0">${campos()}<button class="main full">Salvar</button></form>`;
 const volta = v => bt('ir', '‹ Voltar', 'volta', `data-v="${v}"`);
 function lerCadastro() {
@@ -330,11 +330,34 @@ ${bt('ir', '👤 Meu nome, salário e dia', '', 'data-v="dados"')}
 ${S.level === 20 ? bt('nivel', '↩️ Voltar pra meta de 10%') : h >= 3 ? bt('nivel', '🚀 Subir pra meta de 20%') : `<section class="bloco"><h3>🔒 Meta de 20%</h3><p>Libera quando você bater os 10% em 3 meses. Já foram ${h} de 3.</p>${barra(h / 3 * 100, 'o')}</section>`}
 ${instalado() ? '' : bt('instala', '📲 Colocar na tela do celular')}
 ${bt('ir', '⏰ Criar lembretes', '', 'data-v="lembrete"')}
+${bt('ir', '🛠️ Avisar um erro', '', 'data-v="erro"')}
 ${bt('ir', '📥 Trazer extrato do banco', '', 'data-v="extrato"')}
 ${bt('retro', '🎁 Minha retrospectiva')}
 <section class="bloco"><h3>💾 Cópia de segurança</h3><p>Seus dados ficam só neste celular. Se perder ou trocar de aparelho, a cópia traz tudo de volta.</p><p class="soft">${S.backup ? 'Última cópia: ' + dm(S.backup) + '/' + S.backup.slice(0, 4) : 'Você ainda não fez nenhuma cópia.'}</p><div class="acoes">${bt('copia', 'Guardar cópia', 'main')}${bt('restaura', 'Trazer de volta')}</div></section>
 <section class="bloco"><h3>💛 Me segue nas redes</h3><p>Toda semana tem dica e historinha nova.</p><div class="acoes">${redes()}</div></section>
 ${bt('zera', '🗑️ Apagar tudo', 'linha')}<p class="soft">A Zuri ajuda a organizar suas contas. Ela não indica banco nem investimento.</p>`; };
+/* ---------- Avisar um erro ----------
+   Vai direto pro formulário do Google da Zurivanna. Só segue o que está na tela: nada de nome, salário ou gastos. */
+let relato = { tipo: '', texto: '' };
+const AVISO = 'https://docs.google.com/forms/d/e/1FAIpQLScJr2XAe_WxkNPdfgPAHY70nDMrGBIechVi66eKLEamJYnP-A/formResponse';
+const ERROS = [['📵', 'O app não abriu direito'], ['🧮', 'A conta saiu errada'], ['📥', 'O extrato não leu'], ['🎬', 'O vídeo não tocou'], ['🔘', 'Um botão não funcionou'], ['💬', 'Outra coisa']];
+const aparelho = () => `${iphone ? 'iPhone ou iPad' : (UA.match(/Android [\d.]+/) || UA.match(/Windows|Macintosh|Linux/) || ['Outro'])[0]}, ${(UA.match(/SamsungBrowser\/\d+|EdgA?\/\d+|Firefox\/\d+|(?:CriOS|Chrome)\/\d+|Version\/[\d.]+/) || ['navegador?'])[0].replace('Version', 'Safari').replace('CriOS', 'Chrome').replace('/', ' ')}, tela ${innerWidth}x${innerHeight}${instalado() ? ', na tela inicial' : ''}${dentroDeRede ? ', dentro de rede social' : ''}`;
+const semNumeros = t => t.replace(/\d(?:[ .\-\/]?\d){7,}/g, '•••');
+T.erro = () => `${volta(S.name ? 'mais' : 'cadastro')}<h2>Avisar um erro</h2><form class="p" id="fErro" style="padding:0"><p>O que deu errado?</p>
+<div class="cats">${ERROS.map(([e, t]) => `<button type="button" data-a="tipoErro" aria-pressed="${relato.tipo === t}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>
+<label for="tErro">Me conta o que aconteceu<textarea id="tErro" rows="4" maxlength="600" placeholder="Exemplo: anotei 30 reais e apareceu 300">${esc(relato.texto || '')}</textarea></label>
+<p class="soft">🔒 Não escreve senha, CPF nem dados do banco. Seu nome, seu salário e seus gastos não vão junto. Só vai o que você escreveu e o tipo do seu aparelho (${esc(aparelho())}).</p>
+<p class="erro" id="erro" role="alert"></p><button class="main full" id="bErro">Enviar aviso</button></form>`;
+async function mandaErro() {
+  relato.texto = $('tErro').value.trim();
+  if (!relato.tipo && !relato.texto) { $('erro').textContent = 'Toca no que deu errado ou me conta com as suas palavras.'; return; }
+  const b = $('bErro'); b.disabled = true; b.textContent = 'Enviando...';
+  try {
+    if (!navigator.onLine) throw 0;
+    await fetch(AVISO, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ 'entry.11009214': relato.tipo || 'Não escolheu', 'entry.1617661875': semNumeros(relato.texto) || '(sem texto)', 'entry.660606855': aparelho() }) });
+    relato.tipo = relato.texto = ''; vai(S.name ? 'mais' : 'cadastro'); fala('Obrigada por me avisar! 💛 Vou olhar isso.<br><br>Seu aviso é anônimo, então não consigo te responder por aqui. Se quiser resposta, comenta num vídeo meu.', bt('fecha', 'Combinado', 'main'));
+  } catch (e) { b.disabled = false; b.textContent = 'Enviar aviso'; $('erro').textContent = 'Não consegui enviar. Vê se a internet tá ligada e tenta de novo. Seu texto continua aqui.'; }
+}
 T.lembrete = () => `${volta('mais')}<h2>Criar lembretes</h2><p>Sua agenda te avisa todo dia pra anotar, e todo dia 1º pra ver o resumo.</p><label for="lHora">Que horas eu te lembro?<input id="lHora" type="time" value="20:00"></label>
 ${bt('icsBaixa', 'Colocar na agenda', 'main full')}<p class="soft">Vai baixar um arquivo. Toca nele e confirma na sua agenda.</p>
 <h3>Usa a Agenda do Google?</h3><a class="bt" id="gDia" target="_blank" rel="noopener">Lembrete de todo dia</a><a class="bt" id="gMes" target="_blank" rel="noopener">Lembrete do dia 1º</a>`;
@@ -418,6 +441,7 @@ const A = {
   meta: d => { F = { pot: d.p }; vai('meta'); }, usei: d => { if (!C.saldo(S, d.p)) return fala('Este pote ainda tá vazio. Bora colocar o primeiro dinheirinho?', bt('guarda', '+ Guardar', 'main', `data-p="${d.p}"`) + bt('fecha', 'Depois', 'linha')); F = { pot: d.p, c: null }; vai('usei'); },
   gravaUso: () => gravaUso(), tipoUso: d => { fecha(); gravaUso(d.c); },
   nivel: () => { S.level = S.level === 10 ? 20 : 10; S.seen.sobe = 1; salva(); desenha(); fala(S.level === 20 ? 'Meta de 20%! 🚀 Se apertar, você volta pros 10% quando quiser.' : 'Voltamos pros 10%. O importante é continuar guardando.'); },
+  tipoErro: (d, b) => { relato.tipo = b.lastChild.textContent; $('erro').textContent = ''; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); },
   icsBaixa: async () => { try { await arquivo('lembretes-zuri.ics', 'text/calendar', C.ics($('lHora').value || '20:00', hoje())); } catch (e) { if (e.name !== 'AbortError') fala('O celular não deixou baixar. Usa os botões da Agenda do Google aí embaixo.'); } },
   copia: async () => { if (demo) return fala('Isto é um exemplo. A cópia funciona quando você usar com os seus dados.'); try { await arquivo('zuri-copia-' + hoje() + '.json', 'application/json', JSON.stringify({ app: 'faz-a-conta-comigo', dados: { ...S, backup: hoje() } }), true); S.backup = hoje(); salva(); desenha(); fala('Pronto! Guarda esse arquivo num lugar seguro: no seu e-mail, no Drive ou numa conversa sua no WhatsApp. Ele tem as suas contas, então não manda pra outras pessoas.'); } catch (e) { if (e.name !== 'AbortError') fala('A cópia não foi salva. Tenta de novo.'); } },
   restaura: () => $('arq').click(), restauraSim: () => { demo = false; S = volver; mesVer = null; salva(); vai('inicio'); fecha(); },
@@ -426,7 +450,7 @@ const A = {
   retro: () => { sIdx = 0; const r = anoRetro(); if (r) { S.seen.retro = String(r); salva(); } S.items.length ? vai('retro') : fala('Ainda não tem nada anotado. Anota uns dias e volta aqui!'); }, slide: d => { sIdx += Number(d.n); desenha(); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset, b); });
-document.addEventListener('submit', e => { e.preventDefault(); ({ fCad: lerCadastro, fCarne: gravaCarne, fMeta: gravaMeta, fSenha: () => respondeSenha && respondeSenha($('senha').value), fFala: () => entendeu($('fala').value) })[e.target.id](); });
+document.addEventListener('submit', e => { e.preventDefault(); ({ fErro: mandaErro, fCad: lerCadastro, fCarne: gravaCarne, fMeta: gravaMeta, fSenha: () => respondeSenha && respondeSenha($('senha').value), fFala: () => entendeu($('fala').value) })[e.target.id](); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'valor') { e.preventDefault(); vista === 'usei' ? gravaUso() : grava(); } });
 let diaTela = hoje(); document.addEventListener('visibilitychange', () => { if (!document.hidden && diaTela !== hoje()) { diaTela = hoje(); if (vista === 'inicio') desenha(); } });
 
