@@ -174,13 +174,16 @@ function mic() {
 
 /* ---------- Meu mês e carnês ---------- */
 const navMes = v => `<div class="mes">${bt('mesMuda', '‹', '', `data-n="-1" aria-label="Mês anterior" ${S.items.some(x => x.d.slice(0, 7) < mesVer) ? '' : 'disabled'}`)}<h2>${v}${nomeMes(mesVer)}${mesVer.slice(0, 4) === hoje().slice(0, 4) ? '' : ' de ' + mesVer.slice(0, 4)}</h2>${bt('mesMuda', '›', '', `data-n="1" aria-label="Próximo mês" ${mesVer < mk() ? '' : 'disabled'}`)}</div>`;
+const SEM = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const nomeDia = d => d === hoje() ? 'Hoje' : d === C.somaDias(hoje(), -1) ? 'Ontem' : SEM[new Date(d + 'T12:00').getDay()];
+const diaCab = (d, l) => { const g = l.filter(x => x.d === d && x.t === 'out').reduce((n, x) => n + x.v, 0); return `<h3 class="dia"><span>${nomeDia(d)}, ${dm(d)}</span>${g ? `<span>Gastou ${R(g)}</span>` : ''}</h3>`; };
 T.mes = () => {
   const t = C.totais(S, mesVer), l = t.it.slice().sort((a, b) => b.d.localeCompare(a.d) || b.id - a.id), cs = S.carnes.map(c => C.carne(S, c, hoje()));
   return `${navMes('')}<div class="dois"><div class="bloco">Entrou<b class="num" style="font-size:24px;color:var(--greenT)">${R(t.in)}</b></div><div class="bloco">Saiu<b class="num" style="font-size:24px;color:var(--redT)">${R(t.out)}</b></div></div>
 ${bt('verResumo', '📊 Ver o resumo deste mês', 'main', `data-k="${mesVer}"`)}
-<div>${l.length ? l.map(x => { const c = x.t === 'use' ? ['', '🛟', x.c === 'sonho' ? 'Realizei meu sonho' : 'Tirei do pote' + (x.pot === 'sonho' ? ' do sonho' : ' da reserva')] : cat(x.t, x.c); const cn = x.carne && S.carnes.find(c => c.id === x.carne);
-    return bt('edita', `<span aria-hidden="true">${c[1]}</span><span>${c[2]}${cn ? ': ' + esc(cn.shop) : ''}<small>${dm(x.d)}${x.n ? ' · ' + esc(x.n) : ''}</small></span><b style="color:var(${x.t === 'in' ? '--greenT' : x.t === 'out' ? '--redT' : '--tealT'})">${x.t === 'in' ? '+ ' : x.t === 'out' ? '− ' : ''}${R(x.v)}</b>`, 'li', `data-n="${x.id}"`); }).join('') : '<p class="soft">Nada anotado neste mês ainda.</p>'}</div>
-${l.length ? '<p class="soft">Toque numa linha pra mudar ou apagar.</p>' : ''}
+<div>${l.length ? l.map((x, i) => { const c = x.t === 'use' ? ['', '🛟', x.c === 'sonho' ? 'Realizei meu sonho' : 'Tirei do pote' + (x.pot === 'sonho' ? ' do sonho' : ' da reserva')] : cat(x.t, x.c); const cn = x.carne && S.carnes.find(c => c.id === x.carne);
+    return (i && l[i - 1].d === x.d ? '' : diaCab(x.d, l)) + bt('edita', `<span aria-hidden="true">${c[1]}</span><span>${c[2]}${cn ? ': ' + esc(cn.shop) : ''}${x.n ? `<small>${esc(x.n)}</small>` : ''}</span><b style="color:var(${x.t === 'in' ? '--greenT' : x.t === 'out' ? '--redT' : '--tealT'})">${x.t === 'in' ? '+ ' : x.t === 'out' ? '− ' : ''}${R(x.v)}</b>`, 'li', `data-n="${x.id}"`); }).join('') : '<p class="soft">Nada anotado neste mês ainda.</p>'}</div>
+${l.length ? '<p class="soft">Errou o dia ou o valor? Toca na linha pra mudar ou apagar.</p>' : ''}
 ${bt('ir', '📥 Trazer extrato do banco', 'linha', 'data-v="extrato"')}
 <h2>Meus carnês</h2>${cs.length ? cs.map(c => `<section class="bloco"><div class="lado"><h3>${esc(c.shop)}</h3><span>${c.pagas} de ${c.n} pagas</span></div>${barra(c.pagas / c.n * 100, 'o')}<p><b>${c.faltam === 0 ? 'Quitado! 🎉' : c.faltam === 1 ? 'Falta só 1!' : c.faltam <= 3 ? `Faltam só ${c.faltam}!` : `Faltam ${c.faltam} parcelas`}</b>${c.faltam ? ` Cada uma é ${R(c.v)}. Total que falta: ${R(c.resta)}. Próxima: dia ${dm(c.venc)}.` : ''}</p><div class="acoes">${c.faltam ? bt('pagaCarne', 'Paguei uma', 'main', `data-n="${c.id}"`) : ''}${bt('tiraCarne', 'Apagar carnê', '', `data-n="${c.id}"`)}</div></section>`).join('') : '<p class="soft">Anota o carnê uma vez só e eu lembro todo mês quantas parcelas faltam.</p>'}${bt('novoCarne', '+ Anotar carnê', 'linha')}`;
 };
