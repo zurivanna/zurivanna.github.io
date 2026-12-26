@@ -115,7 +115,7 @@ function lerCadastro() {
   const e = !n ? 'Escreve seu nome.' : !(s > 0) ? 'Coloca quanto você recebe, só com números.' : !(Number.isInteger(d) && d >= 1 && d <= 31) ? 'O dia vai de 1 a 31.' : '';
   if (e) { $('erro').textContent = e; return; }
   const era = S.name; S.name = n; S.salary = s; S.day = d; S.start = S.start || hoje();
-  if (!salva()) return; vai(era ? 'mais' : 'inicio');
+  if (!salva()) return; vai(era ? 'mais' : 'inicio'); conta();
   if (!era) { try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {} fala(`Prazer, ${esc(n)}! Gastou, toca no <b>vermelho</b>. Recebeu, toca no <b>verde</b>. O resto da conta eu faço.`, bt('fecha', 'Bora!', 'main')); }
 }
 
@@ -317,7 +317,7 @@ ${a.video ? `<div id="vd">${bt('toca', '<span style="font-size:60px" aria-hidden
 <div class="lei">${a.txt.map(t => `<p>${t}</p>`).join('')}</div>
 <section class="bloco aviso"><h3>${a.em} Desafio</h3><p>${a.des}</p>${f ? `<p><b>Feito! A medalha ${a.med} é sua.</b></p>` : p ? bt('medalha', 'Pegar minha medalha', 'main') : `${fa ? `<p class="soft">${fa}</p>` : ''}${bt(a.faz[0], a.faz[1], 'main', `data-v="${a.faz[2] || ''}" data-p="${a.faz[2] || ''}" data-k="${mk()}"`)}${a.outro ? bt(a.outro[0], a.outro[1]) : ''}<p class="soft">Quando fizer, volta aqui e pega sua medalha.</p>`}</section>
 ${f && i < 7 ? bt('aula', 'Próxima aula ›', 'main full', `data-n="${i + 1}"`) : f ? bt('certificado', '🎓 Ver meu certificado', 'main full') : ''}`; };
-function medalha() { const i = F.n, a = K.AULAS[i]; if (!K.pronta(S, i, hoje())) return; S.curso[i].fim = hoje(); if (!salva()) return; desenha(); const n = K.n(S), cor = ['#f0bd45', '#17938b', '#c22f29', '#fff'];
+function medalha() { const i = F.n, a = K.AULAS[i]; if (!K.pronta(S, i, hoje())) return; S.curso[i].fim = hoje(); if (!salva()) return; desenha(); conta(); const n = K.n(S), cor = ['#f0bd45', '#17938b', '#c22f29', '#fff'];
   fala(`<b>Medalha ${a.med}!</b><br>${n === 8 ? 'Foram as oito! Você se formou no Básico da Zuri. Eu tô muito feliz por você!' : ['Começou! E começar é a parte mais difícil.', 'Agora nada passa batido por você.', 'Você se pagou primeiro. Isso muda tudo.', 'Pode vir o susto, que você tá se preparando.', 'Cabeça fria, bolso quente!', 'Ninguém mais te engana com o mínimo.', 'Olhar de frente é pra quem tem coragem.', 'Agora seu sonho tem nome e tem preço.'][i]}<br><span class="soft">${n} de 8 medalhas</span>`,
     n === 8 ? bt('certificado', 'Ver meu certificado', 'main') + bt('fecha', 'Depois', 'linha') : bt('proxAula', 'Próxima aula', 'main') + bt('fecha', 'Agora não', 'linha'),
     `<div class="medal" aria-hidden="true" style="order:-1">${a.em}</div><div class="conf" aria-hidden="true">${Array.from({ length: 26 }, (_, j) => `<i style="left:${(j * 37) % 100}%;background:${cor[j % 4]};animation-delay:${(j % 9) * .09}s"></i>`).join('')}</div>`); }
@@ -338,7 +338,7 @@ ${bt('ir', '📥 Trazer extrato do banco', '', 'data-v="extrato"')}
 ${bt('retro', '🎁 Minha retrospectiva')}
 <section class="bloco"><h3>💾 Cópia de segurança</h3><p>Seus dados ficam só neste celular. Se perder ou trocar de aparelho, a cópia traz tudo de volta.</p><p class="soft">${S.backup ? 'Última cópia: ' + dm(S.backup) + '/' + S.backup.slice(0, 4) : 'Você ainda não fez nenhuma cópia.'}</p><div class="acoes">${bt('copia', 'Guardar cópia', 'main')}${bt('restaura', 'Trazer de volta')}</div></section>
 <section class="bloco"><h3>💛 Me segue nas redes</h3><p>Toda semana tem dica e historinha nova.</p><div class="acoes">${redes()}</div></section>
-${bt('zera', '🗑️ Apagar tudo', 'linha')}<p class="soft">A Zuri ajuda a organizar suas contas. Ela não indica banco nem investimento.</p>`; };
+${bt('zera', '🗑️ Apagar tudo', 'linha')}<p class="soft">A Zuri ajuda a organizar suas contas. Ela não indica banco nem investimento.</p><p class="soft">Pra saber se o app está ajudando, eu conto quantos aparelhos usam por dia. É só um número: não sei quem é você nem o que anotou.</p>`; };
 /* ---------- Avisar um erro ----------
    Vai direto pro formulário do Google da Zurivanna. Só segue o que está na tela: nada de nome, salário ou gastos. */
 let relato = { tipo: '', texto: '' };
@@ -455,7 +455,21 @@ const A = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset, b); });
 document.addEventListener('submit', e => { e.preventDefault(); ({ fErro: mandaErro, fCad: lerCadastro, fCarne: gravaCarne, fMeta: gravaMeta, fSenha: () => respondeSenha && respondeSenha($('senha').value), fFala: () => entendeu($('fala').value) })[e.target.id](); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'valor') { e.preventDefault(); vista === 'usei' ? gravaUso() : grava(); } });
-let diaTela = hoje(); document.addEventListener('visibilitychange', () => { if (!document.hidden && diaTela !== hoje()) { diaTela = hoje(); if (vista === 'inicio') desenha(); } });
+/* ---------- Contador anônimo ----------
+   Uma vez por dia, avisa que alguém usou o app. Não vai nome, valor nem código do aparelho. Só conta no endereço oficial. */
+const CONTADOR = 'https://docs.google.com/forms/d/e/1FAIpQLSfTsPjFqWFhiM8cfvNVmLWIqBJUhKpC7etcNnDIB9iKQY_FXw/formResponse';
+let contando = false;
+async function conta() {
+  if (contando || demo || !S.name || location.hostname !== 'zurivanna.digital') return;
+  let c; try { c = JSON.parse(localStorage.getItem('zuri-conta') || '{}') || {}; } catch (e) { return; }
+  const h = hoje(), dias = Math.max(0, Math.round((new Date(h + 'T12:00') - new Date((S.start || h) + 'T12:00')) / 864e5));
+  const lista = []; if (c.dia !== h) lista.push(['dia', h, !c.dia && dias === 0 ? 'Começou' : `Voltou (dia ${dias})`]); if (!c.curso && K.n(S) === 8) lista.push(['curso', 1, 'Terminou o curso']);
+  contando = true;
+  try { for (const [k, v, uso] of lista) { if (!navigator.onLine) break; await fetch(CONTADOR, { method: 'POST', mode: 'no-cors', keepalive: true, credentials: 'omit', body: new URLSearchParams({ 'entry.573955526': uso }) }); c[k] = v; localStorage.setItem('zuri-conta', JSON.stringify(c)); } } catch (e) {}
+  contando = false;
+}
+addEventListener('online', conta);
+let diaTela = hoje(); document.addEventListener('visibilitychange', () => { if (!document.hidden) conta(); if (!document.hidden && diaTela !== hoje()) { diaTela = hoje(); if (vista === 'inicio') desenha(); } });
 
 function comeca(d) {
   carrega(); vista = S.name ? 'inicio' : 'cadastro';
@@ -464,5 +478,5 @@ function comeca(d) {
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ demo, vista, F, mesVer, val: [...$('tela').querySelectorAll('input[id]')].map(i => [i.id, i.value]) }));
-comeca(); if (hot && hot.ready) hot.ready(d => { if (d && d.vista) comeca(d); });
+comeca(); conta(); if (hot && hot.ready) hot.ready(d => { if (d && d.vista) comeca(d); });
 }
