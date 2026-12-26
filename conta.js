@@ -32,14 +32,14 @@ function valor(s) {
   return isFinite(n) ? Math.round(n * 100) : NaN;
 }
 
-const novo = () => ({ v: 2, name: '', salary: 0, day: 5, level: 10, start: '', items: [], days: {}, carnes: [],
+const novo = () => ({ v: 2, name: '', salary: 0, varia: 0, day: 5, level: 10, pouco: 0, start: '', items: [], days: {}, carnes: [],
   pots: { reserva: { goal: 0, ini: 0 }, sonho: { name: '', goal: 0, ini: 0 } }, rebuild: 0, snooze: {}, seen: {}, learn: {}, curso: {}, backup: '' });
 /* Confere um backup antes de aceitar: só entra o que tem formato certo. */
 function arruma(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return null;
   const S = novo(), int = (x, d = 0) => Number.isFinite(x) && x >= 0 ? Math.round(x) : d, txt = (x, n = 40) => typeof x === 'string' ? x.slice(0, n) : '';
   const data = x => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && dKey(paraData(x)) === x;
-  S.name = txt(o.name); S.salary = int(o.salary); S.day = Math.min(31, Math.max(1, int(o.day, 5))); S.level = o.level === 20 ? 20 : 10;
+  S.name = txt(o.name); S.salary = int(o.salary); S.varia = o.varia ? 1 : 0; S.day = Math.min(31, Math.max(1, int(o.day, 5))); S.level = o.level === 20 ? 20 : 10; S.pouco = [500, 1000, 2000].includes(o.pouco) ? o.pouco : 0;
   S.start = data(o.start) ? o.start : ''; S.rebuild = int(o.rebuild); S.backup = data(o.backup) ? o.backup : '';
   const okc = { in: INCATS.map(c => c[0]), out: CATS.filter(c => c[3] !== 'save').map(c => c[0]), save: ['guardar'], use: MOTIVOS.map(c => c[0]).concat('vontade', 'sonho') };
   for (const x of o.items) {
@@ -68,13 +68,13 @@ function totais(S, mk) {
     else if (x.t === 'use') { if (x.c === 'vontade') t.vontade += x.v; if (x.c === 'renda') t.renda += x.v; }
     else { t.out += x.v; t.by[x.c] = (t.by[x.c] || 0) + x.v; t.n[x.c] = (t.n[x.c] || 0) + 1; }
   }
-  t.meta = Math.round(t.in * S.level / 100);
+  t.meta = S.pouco ? S.pouco * 4 : Math.round(t.in * S.level / 100);   // “Começar com pouco”: valor por semana, 4 semanas no mês
   t.guardou = Math.max(0, t.sav - t.vontade);              // o que ficou guardado de verdade no mês
   t.falta = Math.max(0, t.meta - t.guardou);
   t.pct = t.in ? t.guardou / t.in * 100 : 0;
-  t.bateu = t.in > 0 && t.guardou >= t.meta;
+  t.bateu = (t.in > 0 || !!S.pouco) && t.guardou >= t.meta;
   t.bateu10 = t.in > 0 && t.guardou * 10 >= t.in;
-  t.pode = t.in + t.renda - t.out - t.sav - t.falta;       // entrou − saiu − meta
+  t.pode = t.in + t.renda - t.out - t.sav - (t.in ? t.falta : 0);       // entrou − saiu − meta
   t.top = Object.entries(t.by).sort((a, b) => b[1] - a[1])[0] || null;
   return t;
 }
@@ -83,6 +83,10 @@ const vezesMeta = (S, hoje) => meses(S).filter(k => k < hoje.slice(0, 7) && tota
 const saldo = (S, pot) => S.items.reduce((a, x) => (x.pot || 'reserva') !== pot ? a : x.t === 'save' ? a + x.v : x.t === 'use' ? a - x.v : a, S.pots[pot].ini);
 
 function sequencia(S, hoje) { let n = 0, k = S.days[hoje] ? hoje : somaDias(hoje, -1); while (S.days[k]) { n++; k = somaDias(k, -1); } return n; }
+/* Quantos dias a pessoa ficou sem anotar (0 se anotou hoje ou se nunca anotou) */
+function ausente(S, hoje) { const u = Object.keys(S.days).filter(k => k <= hoje).sort().pop(); return u ? Math.round((paraData(hoje) - paraData(u)) / 864e5) : 0; }
+/* Desafio dos 7 dias: vale qualquer dia anotado, não precisa ser seguido */
+function sete(S) { const d = Object.keys(S.days).sort().slice(0, 7), q = new Set(d); return { n: d.length, besteira: S.items.reduce((a, x) => x.t === 'out' && (x.c === 'delivery' || x.c === 'lazer') && q.has(x.d) ? a + x.v : a, 0) }; }
 function recorde(S, ano) { let r = 0, n = 0, ant = ''; for (const k of Object.keys(S.days).filter(k => !ano || k.startsWith(ano)).sort()) { n = ant && somaDias(ant, 1) === k ? n + 1 : 1; r = Math.max(r, n); ant = k; } return r; }
 function semBesteira(S, mk) { const b = new Set(S.items.filter(x => x.t === 'out' && (x.c === 'delivery' || x.c === 'lazer')).map(x => x.d)); return Object.keys(S.days).filter(k => k.startsWith(mk) && !b.has(k)).length; }
 
@@ -176,6 +180,6 @@ function ics(hora, hoje) {
     ...ev('mes', p1 + 'T090000', 'FREQ=MONTHLY;BYMONTHDAY=1', 'Ver o resumo do mês com a Zuri', 'Abre o app e toca em Resumo.'), 'END:VCALENDAR', ''].join('\r\n');
 }
 
-const api = { CATS, INCATS, MOTIVOS, JUROS, pad, dKey, mKey, paraData, somaDias, somaMes, ultimoDia, diaNoMes, brl, valor, novo, arruma, totais, meses, vezesMeta, saldo, sequencia, recorde, semBesteira, carne, carneNoMes, juros, ano, categoria, frase, ics };
+const api = { CATS, INCATS, MOTIVOS, JUROS, pad, dKey, mKey, paraData, somaDias, somaMes, ultimoDia, diaNoMes, brl, valor, novo, arruma, totais, meses, vezesMeta, saldo, sequencia, ausente, sete, recorde, semBesteira, carne, carneNoMes, juros, ano, categoria, frase, ics };
 if (typeof module !== 'undefined') module.exports = api; else raiz.Conta = api;
 })(typeof window !== 'undefined' ? window : this);
